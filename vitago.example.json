@@ -1,0 +1,10 @@
+{
+  "title": "My Vita App",
+  "title_id": "TGOS00001",
+  "version": "01.00",
+  "output": "app",
+  "package": ".",
+  "build_dir": "build/vitago",
+  "target": "vita",
+  "libraries": []
+}
