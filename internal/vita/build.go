@@ -53,7 +53,16 @@ func Build(config project.Config, root string, chain Toolchain, verbose bool, ou
 	if err := runCommand(chain.Tools["vita-mksfoex"], []string{"-s", "TITLE_ID=" + config.TitleID, "-s", "APP_VER=" + config.Version, config.Title, sfoPath}, root, env, verbose, output); err != nil {
 		return err
 	}
-	if err := runCommand(chain.Tools["vita-pack-vpk"], []string{"-s", sfoPath, "-b", ebootPath, vpkPath}, root, env, verbose, output); err != nil {
+	packArgs := []string{"-s", sfoPath, "-b", ebootPath}
+	for _, file := range config.Files {
+		sourcePath := filepath.Join(root, filepath.FromSlash(file.Source))
+		if _, err := os.Stat(sourcePath); err != nil {
+			return fmt.Errorf("VPK file source %q: %w", file.Source, err)
+		}
+		packArgs = append(packArgs, "-a", sourcePath+"="+file.Destination)
+	}
+	packArgs = append(packArgs, vpkPath)
+	if err := runCommand(chain.Tools["vita-pack-vpk"], packArgs, root, env, verbose, output); err != nil {
 		return err
 	}
 	fmt.Fprintf(output, "Built %s\n", vpkPath)

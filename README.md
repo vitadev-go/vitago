@@ -76,7 +76,13 @@ configured build directory. The default is `build/vitago`.
   "package": ".",
   "build_dir": "build/vitago",
   "target": "vita",
-  "libraries": ["SceDisplay_stub"]
+  "libraries": ["SceDisplay_stub"],
+  "files": [
+    {"src": "sce_sys/icon0.png", "dst": "sce_sys/icon0.png"},
+    {"src": "sce_sys/livearea/contents/bg.png", "dst": "sce_sys/livearea/contents/bg.png"},
+    {"src": "sce_sys/livearea/contents/startup.png", "dst": "sce_sys/livearea/contents/startup.png"},
+    {"src": "sce_sys/livearea/contents/template.xml", "dst": "sce_sys/livearea/contents/template.xml"}
+  ]
 }
 ```
 
@@ -101,6 +107,6 @@ vitago version                      print the tool version
 `vita-make-fself`, `vita-mksfoex`, and `vita-pack-vpk`. VPK metadata and the
 required VitaSDK libraries are read from `vitago.json`.
 
-The project must list API stub libraries explicitly. Automatic library
-discovery, app assets, Vita3K launch, and release automation can be added as the
-bindings and sample projects grow.
+The project must list API stub libraries explicitly. VPK files are optional;
+list each project-relative source path and its destination path in the archive
+under `files`. `vitago` passes these mappings to `vita-pack-vpk -a`.

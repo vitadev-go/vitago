@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -15,18 +16,24 @@ const DefaultFile = "vitago.json"
 
 var titleIDPattern = regexp.MustCompile(`^[A-Z0-9]{9}$`)
 
+type VPKFile struct {
+	Source      string `json:"src"`
+	Destination string `json:"dst"`
+}
+
 type Config struct {
-	Title       string   `json:"title"`
-	TitleID     string   `json:"title_id"`
-	Version     string   `json:"version"`
-	Output      string   `json:"output"`
-	Package     string   `json:"package"`
-	BuildDir    string   `json:"build_dir"`
-	Target      string   `json:"target"`
-	TinyGo      string   `json:"tinygo,omitempty"`
-	VitaSDK     string   `json:"vitasdk,omitempty"`
-	Libraries   []string `json:"libraries,omitempty"`
-	LinkerFlags []string `json:"linker_flags,omitempty"`
+	Title       string    `json:"title"`
+	TitleID     string    `json:"title_id"`
+	Version     string    `json:"version"`
+	Output      string    `json:"output"`
+	Package     string    `json:"package"`
+	BuildDir    string    `json:"build_dir"`
+	Target      string    `json:"target"`
+	TinyGo      string    `json:"tinygo,omitempty"`
+	VitaSDK     string    `json:"vitasdk,omitempty"`
+	Libraries   []string  `json:"libraries,omitempty"`
+	LinkerFlags []string  `json:"linker_flags,omitempty"`
+	Files       []VPKFile `json:"files,omitempty"`
 }
 
 func Load(path string) (Config, string, error) {
@@ -103,6 +110,21 @@ func (config Config) Validate() error {
 			return fmt.Errorf("vitago.json: invalid library name %q", library)
 		}
 	}
+	destinations := make(map[string]struct{}, len(config.Files))
+	for i, file := range config.Files {
+		source := filepath.Clean(file.Source)
+		if file.Source == "" || filepath.IsAbs(file.Source) || filepath.VolumeName(file.Source) != "" || source == "." || source == ".." || strings.HasPrefix(source, ".."+string(filepath.Separator)) || strings.Contains(file.Source, "=") {
+			return fmt.Errorf("vitago.json: files[%d].src must be a project-relative path without '='", i)
+		}
+		destination := path.Clean(file.Destination)
+		if file.Destination == "" || path.IsAbs(file.Destination) || destination == "." || destination == ".." || strings.HasPrefix(destination, "../") || strings.Contains(file.Destination, "\\") || strings.Contains(file.Destination, "=") {
+			return fmt.Errorf("vitago.json: files[%d].dst must be a relative VPK path without '='", i)
+		}
+		if _, exists := destinations[destination]; exists {
+			return fmt.Errorf("vitago.json: duplicate VPK destination %q", destination)
+		}
+		destinations[destination] = struct{}{}
+	}
 	return nil
 }
 
@@ -115,7 +137,8 @@ func WriteStarter(path string) error {
   "package": ".",
   "build_dir": "build/vitago",
   "target": "vita",
-  "libraries": []
+  "libraries": [],
+  "files": []
 }
 `)
 	return os.WriteFile(path, data, 0o644)
